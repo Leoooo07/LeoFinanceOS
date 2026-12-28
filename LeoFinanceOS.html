@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Leo Finance OS · Ledger review</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f1;color:#172d2c;font:15px/1.5 system-ui;margin:0}main{max-width:1200px;margin:auto;padding:24px}header,section,nav,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:20px}b{font-size:18px;letter-spacing:-.6px}small{font:600 12px monospace;letter-spacing:1px}section{background:#103d3b;color:white;padding:26px;border-radius:16px;justify-content:space-between}article{flex:1;min-width:165px}section small{color:#a7e3cb}strong{display:block;font-size:clamp(21px,2.2vw,32px);letter-spacing:-1px;font-weight:550;overflow-wrap:anywhere}nav{margin:24px 0;gap:5px}button,input,textarea{font:inherit;border:1px solid #b3c6bd;border-radius:8px;padding:9px;background:white;color:inherit}button{cursor:pointer;font-weight:550}button[aria-pressed=true],#apply{color:white;background:#14634f}button:hover{border-color:#14634f}button:focus-visible{outline:3px solid #d58d20}h1{font-size:30px;margin:0;letter-spacing:-1px}p{color:#46605c;margin:6px 0 20px;max-width:80ch}.scroll{overflow:auto;background:white;border-radius:12px;border:1px solid #dbe3dd}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:13px;border-bottom:1px solid #e3e9e5;white-space:nowrap}th{color:#3b5953;background:#e6ede6;font-size:13px}textarea{width:100%;font:14px/1.6 monospace;white-space:pre}details{margin-bottom:18px}summary{cursor:pointer;font-weight:bold}.bar{margin:10px 0}#error{color:#992b18}footer{margin:26px 0;color:#47645e}a{color:#11604e}
+</style>
+<main><header><b>◩ &nbsp; Leo Finance OS</b><small id="mode">SAMPLE LEDGER</small></header>
+<details id="settings"><summary>Import CSV or edit opening balance</summary>
+<p>Use the exact header below, one entry per line. Negative amounts are outflows. Use zero for non-applicable GST. Pair books and 2B values before import. No quoted fields or thousands separators. Up to 10,000 rows.</p>
+<input type="file" id="file" accept=".csv,text/csv" aria-label="Choose CSV">
+<textarea id="input" rows="7" aria-label="Ledger CSV" spellcheck="false"></textarea>
+<div class="bar"><label>Opening ₹ <input id="balance" value="0" size="11"></label><button id="apply">Run checks</button><button id="reset">Restore sample</button></div>
+<div id="error" role="alert"></div></details>
+<section id="stats"></section><nav aria-label="Review tools"></nav>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="scroll" tabindex="0" aria-label="Results"><table><thead></thead><tbody></tbody></table></div>
+<div class="bar"><button id="prev">Previous</button><span id="count" role="status"></span><button id="next">Next</button><button id="export">Export view</button></div>
+<footer>All calculations run in this tab. No upload or saved history. Review exceptions before making decisions. <a href="https://github.com/Leoooo07/LeoFinanceOS">Source &amp; methods</a></footer></main>
+<script id="core">'use strict';
+const header='date,party,invoice,category,amount,gst_books,gst_2b';
+const sample=header+`
+2026-09-01,North Kite,NK-11,Sales,98000,0,0
+2026-09-02,Maple Works,M-21,Materials,-23600,3600,3600
+2026-09-04,Blue Ink,B-9,Software,-11800,1800,0
+2026-09-05,Blue Ink,B-9,Software,-11800,1800,1800
+2026-09-08,Willow Desk,W-27,Rent,-35400,5400,5400
+2026-09-13,River Loom,R-6,Sales,38000,0,0
+2026-09-14,Amber Rail,A-11,Travel,-5900,900,810
+2026-09-21,Mint Co,M-88,Sales,44000,0,0
+2026-09-29,Hill Studio,HS-8,Design,-5900,900,900`;
+function paise(v){
+ if(!/^-?\d{1,8}(\.\d{1,2})?$/.test(v)) throw Error('Expected INR with up to 8 digits and 2 decimals.');
+ const [whole,frac='']=v.replace('-','').split('.');
+ return (v.startsWith('-')?-1:1)*(Number(whole)*100+Number(frac.padEnd(2,'0')));
+}
+function parse(text){
+ const [h,...lines]=text.trim().split(/\r?\n/);
+ if(h!==header || !lines.length || lines.length>10000)throw Error('Use the sample header and 1–10,000 records.');
+ return lines.map((l,i)=>{
+  try{
+   const cols=l.split(',').map(x=>x.trim());
+   if(cols.length!==7||cols.some(x=>!x||x.includes('"')))throw Error('Use seven nonempty fields without quotes or embedded commas.');
+   const [date,party,id,cat,amount,a,b]=cols;
+   const time=Date.parse(date+'T00:00:00Z');
+   if(!/^(19|20)\d\d-\d\d-\d\d$/.test(date)||!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)throw Error('Invalid date. Use YYYY-MM-DD, 1900–2099.');
+   const cash=paise(amount),delta=paise(a)-paise(b);
+   if(paise(a)<0||paise(b)<0)throw Error('Enter nonnegative GST values.');
+   return {line:i+2,date,party,id,cat,cash,delta,time,key:JSON.stringify([party,id].map(x=>x.toLowerCase().replace(/\s+/g,' ')))};
+  }catch(e){throw Error('Line '+(i+2)+' • '+e.message)}
+ });
+}
+const fmt=n=>'₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2});
+const total=(rows,fn)=>rows.reduce((s,r)=>s+fn(r),0);
+function analyse(rows,opening=0){
+ const groups=new Map(),spend=new Map(),day=86400000;
+ for(const x of rows){
+  if(!groups.has(x.key))groups.set(x.key,[]);
+  groups.get(x.key).push(x);
+  if(x.cash<0)spend.set(x.cat,(spend.get(x.cat)||0)-x.cash);
+ }
+ const dup=rows.filter(x=>groups.get(x.key).length>1);
+ const gap=rows.filter(x=>x.delta!==0);
+ const review=rows.map(x=>{
+  const reasons=[];
+  let score=0;
+  if(groups.get(x.key).length>1){score+=4;reasons.push('Repeated ID')}
+  if(x.delta){score+=3;reasons.push('GST difference')}
+  if([0,6].includes(new Date(x.time).getUTCDay())){score++;reasons.push('Weekend')}
+  if(Math.abs(x.cash)>=5000000){score+=2;reasons.push('₹50k or more')}
+  return {...x,score,reason:reasons.join(' · ')||'No flags'};
+ }).sort((a,b)=>b.score-a.score||Math.abs(b.cash)-Math.abs(a.cash)||a.line-b.line);
+ const end=Math.max(...rows.map(x=>x.time)),start=Math.min(...rows.map(x=>x.time));
+ const net=total(rows,x=>x.cash),out=total(rows,x=>Math.max(0,-x.cash));
+ const days=(end-start)/day+1;
+ const project=n=>opening+net+Math.round(net*n/days);
+ const details=x=>[x.line,x.party,x.id,x.date,fmt(x.cash)];
+ const cols=['Line','Party','Invoice','Date','Amount'];
+ const flagged=review.filter(x=>x.score);
+ const task=(name,n,action)=>[name,n||'Clear',n?action:'No exceptions'];
+ return [
+ ['LedgerLens','Ledger exceptions','Review weekend entries, high values, repeated IDs and GST differences. Flags are leads for review.',cols.concat('Reason'),flagged.map(x=>[...details(x),x.reason])],
+ ['GSTBridge','GST differences','Compares pre-paired books and GSTR-2B amounts in each row. Positive values mean books are higher. This is not a filing tool.',cols.concat('Books − 2B'),gap.map(x=>[...details(x),fmt(x.delta)])],
+ ['AuditIQ','Priority sample','Top five by points. Repeat +4, GST gap +3, large amount +2, weekend +1. Ties use absolute value then line. Judgmental sample only.',cols.concat('Points','Reason'),review.slice(0,5).map(x=>[...details(x),x.score,x.reason])],
+ ['InvoiceGuard','Repeated invoices','All rows sharing a party and invoice ID, ignoring case and extra spaces. Check split payments before changing entries.',cols.concat('Occurrences'),dup.map(x=>[...details(x),groups.get(x.key).length])],
+ ['ClosePilot','Close checklist','Clear the exceptions in your source file, reload and confirm the closing balance against your bank.', ['Control','Rows or amount','Next step'],[task('Duplicate review',dup.length,'Check InvoiceGuard'),task('Tax reconciliation',gap.length,'Review GSTBridge'),task('Unusual activity',flagged.length,'Inspect LedgerLens'),['Calculated close',fmt(opening+net),'Compare to statement']]],
+ ['SpendScope','Spend by category','Gross outflows only. Suspected duplicates remain included until corrected.', ['Category','Outflow','Share'],[...spend].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,fmt(v),(100*v/out).toFixed(1)+'%'])],
+ ['CashPilot','Cash projection','Average net movement over '+days+' calendar days, including gaps, extended from the last entry. No seasonality or payment schedules.', ['Date','Horizon','Projected balance'],[0,7,14,30].map(n=>[new Date(end+day*n).toISOString().slice(0,10),n?n+' days':'Close',fmt(project(n))])]
+ ];
+}</script>
+<script>
+const $=id=>document.getElementById(id),el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
+let reports,tab=0,pos=0,reading=0;
+function draw(){
+ const [name,title,help,cols,body]=reports[tab];
+ $('title').textContent=title;$('intro').textContent=help;
+ const tr=row=>{const t=el('tr','');t.append(...row.map(x=>el(row===cols?'th':'td',x)));return t};
+ document.querySelector('thead').replaceChildren(tr(cols));
+ document.querySelector('tbody').replaceChildren(...body.slice(pos,pos+25).map(tr));
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
+ $('count').textContent=body.length?(pos+1)+'–'+Math.min(body.length,pos+25)+' of '+body.length:'No matching rows';
+ $('prev').disabled=!pos;$('next').disabled=pos+25>=body.length;$('export').disabled=!body.length;
+}
+function run(){
+ reading++;
+ try{
+ const rows=parse($('input').value),opening=paise($('balance').value.trim());
+ reports=analyse(rows,opening);pos=0;
+ $('stats').replaceChildren(...[['NET MOVEMENT',fmt(total(rows,r=>r.cash))],['ROWS TO REVIEW',reports[0][4].length],['GST DIFFERENCES',reports[1][4].length],['REPEATED ROWS',reports[3][4].length]].map(([label,v])=>{const a=el('article','');a.append(el('small',label),el('strong',v));return a}));
+ document.querySelector('nav').replaceChildren(...reports.map(([n],i)=>{const b=el('button',n);b.onclick=()=>{tab=i;pos=0;draw()};return b}));
+ $('mode').textContent=($('input').value===sample?'SAMPLE':'CUSTOM')+' · '+rows.length+' ROWS';
+ $('error').textContent='';$('settings').open=false;draw()
+ }catch(e){$('error').textContent=e.message+' Previous results kept.'}
+}
+$('apply').onclick=run;
+$('file').onchange=async()=>{const f=$('file').files[0],ticket=++reading;if(!f)return;try{if(f.size>3000000)throw Error('Limit 3 MB');const t=new TextDecoder('utf8',{fatal:true}).decode(await f.arrayBuffer());if(ticket===reading){$('input').value=t;$('error').textContent='Preview loaded. Choose Run checks.'}}catch(e){if(ticket===reading)$('error').textContent=e.message}};
+$('reset').onclick=()=>{$('input').value=sample;$('file').value='';$('balance').value='0';run()};
+$('prev').onclick=()=>{pos-=25;draw()};$('next').onclick=()=>{pos+=25;draw()};
+$('export').onclick=()=>{const [name,,,cols,body]=reports[tab];
+ const csv=[cols,...body].map(row=>row.map(v=>{const s=String(v);return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n');
+ const a=document.createElement('a');a.download=name+'.csv';a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+$('reset').click();
+</script></html>

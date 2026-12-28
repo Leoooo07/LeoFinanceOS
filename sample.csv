@@ -1,0 +1,10 @@
+date,party,invoice,category,amount,gst_books,gst_2b
+2026-09-01,North Kite,NK-11,Sales,98000,0,0
+2026-09-02,Maple Works,M-21,Materials,-23600,3600,3600
+2026-09-04,Blue Ink,B-9,Software,-11800,1800,0
+2026-09-05,Blue Ink,B-9,Software,-11800,1800,1800
+2026-09-08,Willow Desk,W-27,Rent,-35400,5400,5400
+2026-09-13,River Loom,R-6,Sales,38000,0,0
+2026-09-14,Amber Rail,A-11,Travel,-5900,900,810
+2026-09-21,Mint Co,M-88,Sales,44000,0,0
+2026-09-29,Hill Studio,HS-8,Design,-5900,900,900
