@@ -1,6 +1,15 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const code=fs.readFileSync('LeoFinanceOS.html','utf8').split('<script id="core">')[1].split('</script>')[0];
+const html=fs.readFileSync('LeoFinanceOS.html','utf8');
+// Use only the two known blocks in the checked-in app, in page order.
+function appScript(marker){
+ const parts=html.split(marker);
+ assert.equal(parts.length,2,'Expected exactly one '+marker);
+ const end=parts[1].indexOf('</script>');
+ assert.ok(end>0 && !parts[1].slice(0,end).includes('<script'),'Missing script boundary');
+ return parts[1].slice(0,end);
+}
+const code=appScript('<script id="core">'),ui=appScript('<script>');
 const {analyse,parse,paise,sample,header}=vm.runInNewContext(code+'\n;({analyse,parse,paise,sample,header})');
 const rows=parse(sample),r=analyse(rows),data=n=>r[n][4];
 test('LedgerLens identifies a weekend',()=>assert.ok(data(0).some(x=>x.at(-1).includes('Weekend'))));
@@ -19,7 +28,6 @@ test('CashPilot includes calendar gaps and opening only once',()=>{
 test('Money is exact and bounded',()=>{assert.equal(paise('-0.09'),-9);for(const x of ['1.001','1e2','','100000000'])assert.throws(()=>paise(x))});
 test('Bad dates, malformed rows and invalid GST fail',()=>{for(const x of [header,sample.replace('09-01','02-30'),sample+',extra',sample.replace('3600','-1')])assert.throws(()=>parse(x))});
 
-const html=fs.readFileSync('LeoFinanceOS.html','utf8');
 test('download and Pages entry point stay identical',()=>{
  assert.equal(fs.readFileSync('index.html','utf8'),html);
 });
@@ -38,7 +46,8 @@ function page(){
  const document={getElementById:id=>ids[id],querySelector:q=>nodes[q],querySelectorAll:()=>nodes.nav.children,
   createElement:tag=>tag==='a'?{click(){downloads.push(this.href)}}:element()};
  const ctx=vm.createContext({document,TextDecoder,Blob,URL:{createObjectURL:x=>x,revokeObjectURL(){}},setTimeout:f=>f()});
- for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) vm.runInContext(m[1],ctx);
+ vm.runInContext(code,ctx);
+ vm.runInContext(ui,ctx);
  function select(name){nodes.nav.children.find(b=>b.textContent===name).click()}
  return {ids,select,downloads};
 }
