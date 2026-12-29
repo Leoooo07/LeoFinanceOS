@@ -3,20 +3,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Leo Finance OS · Ledger review</title>
 <style>
-*{box-sizing:border-box}body{background:#f5f6f1;color:#172d2c;font:15px/1.5 system-ui;margin:0}main{max-width:1200px;margin:auto;padding:24px}header,section,nav,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:20px}b{font-size:18px;letter-spacing:-.6px}small{font:600 12px monospace;letter-spacing:1px}section{background:#103d3b;color:white;padding:26px;border-radius:16px;justify-content:space-between}article{flex:1;min-width:165px}section small{color:#a7e3cb}strong{display:block;font-size:clamp(21px,2.2vw,32px);letter-spacing:-1px;font-weight:550;overflow-wrap:anywhere}nav{margin:24px 0;gap:5px}button,input,textarea{font:inherit;border:1px solid #b3c6bd;border-radius:8px;padding:9px;background:white;color:inherit}button{cursor:pointer;font-weight:550}button[aria-pressed=true],#apply{color:white;background:#14634f}button:hover{border-color:#14634f}button:focus-visible{outline:3px solid #d58d20}h1{font-size:30px;margin:0;letter-spacing:-1px}p{color:#46605c;margin:6px 0 20px;max-width:80ch}.scroll{overflow:auto;background:white;border-radius:12px;border:1px solid #dbe3dd}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:13px;border-bottom:1px solid #e3e9e5;white-space:nowrap}th{color:#3b5953;background:#e6ede6;font-size:13px}textarea{width:100%;font:14px/1.6 monospace;white-space:pre}details{margin-bottom:18px}summary{cursor:pointer;font-weight:bold}.bar{margin:10px 0}#error{color:#992b18}footer{margin:26px 0;color:#47645e}a{color:#11604e}
+*{box-sizing:border-box}body{background:#f5f6f1;color:#172d2c;font:15px/1.5 system-ui;margin:0}main{max-width:1200px;margin:auto;padding:24px}header,section,nav,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:20px}b{font-size:18px;letter-spacing:-.6px}small{font:600 12px monospace;letter-spacing:1px}section{background:#103d3b;color:white;padding:26px;border-radius:16px;justify-content:space-between}article{flex:1;min-width:165px}section small{color:#a7e3cb}strong{display:block;font-size:clamp(21px,2.2vw,32px);letter-spacing:-1px;font-weight:550;overflow-wrap:anywhere}nav{margin:24px 0;gap:5px}button,input,textarea{font:inherit;border:1px solid #b3c6bd;border-radius:8px;padding:9px;background:white;color:inherit}button{cursor:pointer;font-weight:550}button[aria-pressed=true],#apply{color:white;background:#14634f}button:hover{border-color:#14634f}button:disabled{opacity:.55;cursor:default}input[type=file]{max-width:100%}button:focus-visible{outline:3px solid #d58d20}h1{font-size:30px;margin:0;letter-spacing:-1px}p{color:#46605c;margin:6px 0 20px;max-width:80ch}.scroll{overflow:auto;background:white;border-radius:12px;border:1px solid #dbe3dd}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:13px;border-bottom:1px solid #e3e9e5;white-space:nowrap}th{color:#3b5953;background:#e6ede6;font-size:13px}textarea{width:100%;font:14px/1.6 monospace;white-space:pre}details{margin-bottom:18px}summary{cursor:pointer;font-weight:bold}.bar{margin:10px 0}#error{color:#992b18}footer{margin:26px 0;color:#47645e}a{color:#11604e}
 </style>
-<main><header><b>◩ &nbsp; Leo Finance OS</b><small id="mode">SAMPLE LEDGER</small></header>
+<main><header><b>◩ &nbsp; Leo Finance OS</b><small id="mode" role="status">SAMPLE LEDGER</small></header>
 <details id="settings"><summary>Import CSV or edit opening balance</summary>
 <p>Use the exact header below, one entry per line. Negative amounts are outflows. Use zero for non-applicable GST. Pair books and 2B values before import. No quoted fields or thousands separators. Up to 10,000 rows.</p>
+<p>Choosing a file clears the opening balance. Enter the opening for this ledger, including 0 if applicable. After editing, run checks before exporting.</p>
 <input type="file" id="file" accept=".csv,text/csv" aria-label="Choose CSV">
 <textarea id="input" rows="7" aria-label="Ledger CSV" spellcheck="false"></textarea>
-<div class="bar"><label>Opening ₹ <input id="balance" value="0" size="11"></label><button id="apply">Run checks</button><button id="reset">Restore sample</button></div>
+<div class="bar"><label>Opening ₹ <input id="balance" value="0" size="11" required></label><button id="apply">Run checks</button><button id="reset">Restore sample</button></div>
 <div id="error" role="alert"></div></details>
 <section id="stats"></section><nav aria-label="Review tools"></nav>
 <h1 id="title"></h1><p id="intro"></p>
 <div class="scroll" tabindex="0" aria-label="Results"><table><thead></thead><tbody></tbody></table></div>
 <div class="bar"><button id="prev">Previous</button><span id="count" role="status"></span><button id="next">Next</button><button id="export">Export view</button></div>
-<footer>All calculations run in this tab. No upload or saved history. Review exceptions before making decisions. <a href="https://github.com/Leoooo07/LeoFinanceOS">Source &amp; methods</a></footer></main>
+<footer>All calculations run in this tab. No upload or saved history. Review exceptions before making decisions. <a href="https://github.com/Leoooo07/LeoFinanceOS">Source &amp; methods</a> · <a href="https://leoooo07.github.io/Leoooo07/">All finance tools</a></footer></main>
 <script id="core">'use strict';
 const header='date,party,invoice,category,amount,gst_books,gst_2b';
 const sample=header+`
@@ -90,7 +91,17 @@ function analyse(rows,opening=0){
 }</script>
 <script>
 const $=id=>document.getElementById(id),el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
-let reports,tab=0,pos=0,reading=0;
+let reports,tab=0,pos=0,reading=0,pending=false;
+function markPending(){
+ pending=true;
+ $('mode').textContent='PREVIOUS RESULTS · RUN CHECKS BEFORE EXPORT';
+ $('export').disabled=true;
+ $('error').textContent='';
+}
+function setReading(active){
+ $('apply').disabled=$('input').disabled=$('balance').disabled=active;
+}
+$('input').oninput=$('balance').oninput=markPending;
 function draw(){
  const [name,title,help,cols,body]=reports[tab];
  $('title').textContent=title;$('intro').textContent=help;
@@ -99,24 +110,52 @@ function draw(){
  document.querySelector('tbody').replaceChildren(...body.slice(pos,pos+25).map(tr));
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
  $('count').textContent=body.length?(pos+1)+'–'+Math.min(body.length,pos+25)+' of '+body.length:'No matching rows';
- $('prev').disabled=!pos;$('next').disabled=pos+25>=body.length;$('export').disabled=!body.length;
+ $('prev').disabled=!pos;$('next').disabled=pos+25>=body.length;$('export').disabled=pending||!body.length;
 }
 function run(){
  reading++;
+ setReading(false);
+ markPending();
  try{
+ if(!$('balance').value.trim())throw Error('Enter the opening balance, including 0 if applicable.');
  const rows=parse($('input').value),opening=paise($('balance').value.trim());
  reports=analyse(rows,opening);pos=0;
  $('stats').replaceChildren(...[['NET MOVEMENT',fmt(total(rows,r=>r.cash))],['ROWS TO REVIEW',reports[0][4].length],['GST DIFFERENCES',reports[1][4].length],['REPEATED ROWS',reports[3][4].length]].map(([label,v])=>{const a=el('article','');a.append(el('small',label),el('strong',v));return a}));
  document.querySelector('nav').replaceChildren(...reports.map(([n],i)=>{const b=el('button',n);b.onclick=()=>{tab=i;pos=0;draw()};return b}));
- $('mode').textContent=($('input').value===sample?'SAMPLE':'CUSTOM')+' · '+rows.length+' ROWS';
+ pending=false;
+ $('mode').textContent=($('input').value===sample && opening===0?'SAMPLE':'CUSTOM')+' · '+rows.length+' ROWS';
  $('error').textContent='';$('settings').open=false;draw()
  }catch(e){$('error').textContent=e.message+' Previous results kept.'}
 }
 $('apply').onclick=run;
-$('file').onchange=async()=>{const f=$('file').files[0],ticket=++reading;if(!f)return;try{if(f.size>3000000)throw Error('Limit 3 MB');const t=new TextDecoder('utf8',{fatal:true}).decode(await f.arrayBuffer());if(ticket===reading){$('input').value=t;$('error').textContent='Preview loaded. Choose Run checks.'}}catch(e){if(ticket===reading)$('error').textContent=e.message}};
+$('file').onchange=async()=>{
+ const f=$('file').files[0],ticket=++reading;
+ if(!f){setReading(false);return}
+ markPending();
+ setReading(true);
+ try{
+  if(f.size>3000000)throw Error('Limit 3 MB.');
+  const bytes=await f.arrayBuffer();
+  if(ticket!==reading)return;
+  $('input').value=new TextDecoder('utf8',{fatal:true}).decode(bytes);
+  $('balance').value='';
+  $('error').textContent='Preview loaded. Enter the opening balance and choose Run checks.';
+ }catch(e){
+  if(ticket===reading){
+   $('error').textContent='File not loaded. '+e.message+' Previous input kept.';
+  }
+ }finally{
+  if(ticket===reading){
+   $('file').value=''; // Allow the same file to be selected after external edits.
+   setReading(false);
+  }
+ }
+};
 $('reset').onclick=()=>{$('input').value=sample;$('file').value='';$('balance').value='0';run()};
 $('prev').onclick=()=>{pos-=25;draw()};$('next').onclick=()=>{pos+=25;draw()};
-$('export').onclick=()=>{const [name,,,cols,body]=reports[tab];
+$('export').onclick=()=>{
+ if(pending)return;
+ const [name,,,cols,body]=reports[tab];
  const csv=[cols,...body].map(row=>row.map(v=>{const s=String(v);return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n');
  const a=document.createElement('a');a.download=name+'.csv';a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 $('reset').click();
