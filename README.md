@@ -1,14 +1,14 @@
 # Leo Finance OS
 
-[**Try the live example**](https://leoooo07.github.io/LeoFinanceOS/LeoFinanceOS.html) · [Test results](https://github.com/Leoooo07/LeoFinanceOS/actions/workflows/check.yml)
+[**Try the live example**](https://hemantlabs.github.io/LeoFinanceOS/LeoFinanceOS.html) · [Test results](https://github.com/hemantlabs/LeoFinanceOS/actions/workflows/check.yml)
 
-[Open CloseLab](https://leoooo07.github.io/LeoFinanceOS/LeoFinanceOS.html#close-lab). Two Blue Ink entries have the same cash impact. Excluding either brings the sample close to ₹97,400, but the remaining GST difference is ₹90 or ₹1,890 depending on the line. Compare each hypothesis before touching the source.
+[Open CloseLab](https://hemantlabs.github.io/LeoFinanceOS/LeoFinanceOS.html#close-lab). Two Blue Ink entries have the same cash impact. Excluding either brings the sample close to ₹97,400, but the remaining GST difference is ₹90 or ₹1,890 depending on the line. Compare each hypothesis before touching the source.
 
 Start with nine entries. Check the two Blue Ink rows, then compare the two GST differences and the ₹85,600 closing balance.
 
 ![Sample view of LeoFinanceOS](./preview.jpg)
 
-Review a ledger with eight offline tools. The app reads one CSV locally and uses integer paise. [Download the HTML](https://github.com/Leoooo07/LeoFinanceOS/releases/latest/download/LeoFinanceOS.html) · [Sample CSV](./sample.csv) · [Explore all six tools](https://leoooo07.github.io/Leoooo07/) · [GitHub profile](https://github.com/Leoooo07)
+Review a ledger with eight offline tools. The app reads one CSV locally and uses integer paise. [Download the HTML](https://github.com/hemantlabs/LeoFinanceOS/releases/latest/download/LeoFinanceOS.html) · [Sample CSV](./sample.csv) · [Explore all six tools](https://hemantlabs.github.io/hemantlabs/) · [GitHub profile](https://github.com/hemantlabs)
 
 ## Month-end review
 
@@ -29,6 +29,6 @@ Use [the sample headers](./sample.csv) in UTF-8, one record per line. Use positi
 
 ## Verify and contribute
 
-Run `node --test test.cjs` on Node 24. [Contribution guide](./CONTRIBUTING.md) · [Report a problem with fictional data](https://github.com/Leoooo07/LeoFinanceOS/issues/new)
+Run `node --test test.cjs` on Node 24. [Contribution guide](./CONTRIBUTING.md) · [Report a problem with fictional data](https://github.com/hemantlabs/LeoFinanceOS/issues/new)
 
 MIT licensed. Built and tested with OpenAI Codex assistance.
