@@ -7,7 +7,15 @@ import subprocess
 import tempfile
 
 APP = 'LeoFinanceOS'
-CASE = """check(document.querySelectorAll('nav button').length===7); document.querySelector('nav button:last-child').click(); check(get('title').innerText.includes('Cash projection') && document.querySelectorAll('tbody tr').length===4);"""
+CASE = """
+    const tabs = [...document.querySelectorAll('nav button')];
+    check(tabs.length===8);
+    tabs.find(b=>b.textContent==='CashPilot').click();
+    check(get('title').innerText.includes('Cash projection') && document.querySelectorAll('tbody tr').length===4);
+    tabs.find(b=>b.textContent==='CloseLab').click();
+    const scenarios = document.querySelectorAll('tbody tr');
+    check(scenarios.length===2 && scenarios[0].cells[5].textContent==='₹90.00' && scenarios[1].cells[5].textContent==='₹1,890.00');
+"""
 browser = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium')
 if not browser:
     raise SystemExit('Set CHROME to a Chrome or Chromium executable.')
