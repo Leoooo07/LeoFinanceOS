@@ -140,3 +140,12 @@ test('sample file can be reselected with a different opening balance',async()=>{
  assert.match(await downloads[0].text(),/₹86,600\.00/);
  assert.match(await downloads[1].text(),/₹85,600\.00/);
 });
+
+test('CloseLab isolates repeated lines without combining exclusions',()=>{
+ const r=analyse(parse(sample)), cases=r[7][4];
+ assert.equal(cases.length,2);
+ assert.equal(cases[0][4],'₹97,400.00');
+ assert.equal(cases[1][4],cases[0][4]);
+ assert.deepEqual(Array.from(cases,x=>x[5]),['₹90.00','₹1,890.00']);
+ assert.equal(r[4][4].at(-1)[1],'₹85,600.00');
+});

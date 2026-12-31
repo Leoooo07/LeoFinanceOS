@@ -72,6 +72,7 @@ function analyse(rows,opening=0){
   return {...x,score,reason:reasons.join(' · ')||'No flags'};
  }).sort((a,b)=>b.score-a.score||Math.abs(b.cash)-Math.abs(a.cash)||a.line-b.line);
  const end=Math.max(...rows.map(x=>x.time)),start=Math.min(...rows.map(x=>x.time));
+ const taxGap=total(rows,x=>x.delta);
  const net=total(rows,x=>x.cash),out=total(rows,x=>Math.max(0,-x.cash));
  const days=(end-start)/day+1;
  const project=n=>opening+net+Math.round(net*n/days);
@@ -86,7 +87,11 @@ function analyse(rows,opening=0){
  ['InvoiceGuard','Repeated invoices','All rows sharing a party and invoice ID, ignoring case and extra spaces. Check split payments before changing entries.',cols.concat('Occurrences'),dup.map(x=>[...details(x),groups.get(x.key).length])],
  ['ClosePilot','Close checklist','Clear the exceptions in your source file, reload and confirm the closing balance against your bank.', ['Control','Rows or amount','Next step'],[task('Duplicate review',dup.length,'Check InvoiceGuard'),task('Tax reconciliation',gap.length,'Review GSTBridge'),task('Unusual activity',flagged.length,'Inspect LedgerLens'),['Calculated close',fmt(opening+net),'Compare to statement']]],
  ['SpendScope','Spend by category','Gross outflows only. Suspected duplicates remain included until corrected.', ['Category','Outflow','Share'],[...spend].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,fmt(v),(100*v/out).toFixed(1)+'%'])],
- ['CashPilot','Cash projection','Average net movement over '+days+' calendar days, including gaps, extended from the last entry. No seasonality or payment schedules.', ['Date','Horizon','Projected balance'],[0,7,14,30].map(n=>[new Date(end+day*n).toISOString().slice(0,10),n?n+' days':'Close',fmt(project(n))])]
+ ['CashPilot','Cash projection','Average net movement over '+days+' calendar days, including gaps, extended from the last entry. No seasonality or payment schedules.', ['Date','Horizon','Projected balance'],[0,7,14,30].map(n=>[new Date(end+day*n).toISOString().slice(0,10),n?n+' days':'Close',fmt(project(n))])],
+ ['CloseLab','What if one repeated line is invalid?',
+  'Each row is a separate scenario. Exclude only that line from cash and the books minus 2B comparison. Verify split payments first. Original close '+fmt(opening+net)+' · GST gap '+fmt(taxGap)+'.',
+  ['Exclude line','Party','Invoice','Cash change','New close','New GST gap'],
+  dup.map(x=>[x.line,x.party,x.id,fmt(-x.cash),fmt(opening+net-x.cash),fmt(taxGap-x.delta)])]
  ];
 }</script>
 <script>
@@ -159,4 +164,5 @@ $('export').onclick=()=>{
  const csv=[cols,...body].map(row=>row.map(v=>{const s=String(v);return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n');
  const a=document.createElement('a');a.download=name+'.csv';a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 $('reset').click();
+if(typeof location!=='undefined' && location.hash==='#close-lab'){tab=7;draw()}
 </script></html>
